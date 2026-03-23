@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Festivite - Crie e Visualize seu Convite</title>
+    <style>
+        /* --- Variáveis e Estilos Gerais do Formulário (Reutilizados) --- */
+        :root {
+            --bg-color: #f4f4f9;
+            --container-bg: #ffffff;
+            --text-color: #333333;
+            --border-color: #cccccc;
+            --primary-color: #6c63ff;
+            --error-color: #ff4d4f;
+            --input-bg: #ffffff;
+            --shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        [data-theme="dark"] {
+            --bg-color: #121214;
+            --container-bg: #202024;
+            --text-color: #e1e1e6;
+            --border-color: #323238;
+            --input-bg: #121214;
+            --shadow: 0 4px 20px rgba(0,0,0,0.3);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 2rem;
+            transition: background-color 0.3s;
+        }
+
+        .container {
+            background-color: var(--container-bg);
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            width: 100%;
+            max-width: 600px;
+            transition: background-color 0.3s;
+        }
+
+        /* --- Estilos do Formulário (Reutilizados e Ajustados) --- */
+        h1 { margin-bottom: 1.5rem; text-align: center; color: var(--text-color); }
+        h3 { margin-bottom: 1rem; color: var(--text-color); }
+
+        .form-group { margin-bottom: 1.2rem; }
+        label { display: block; margin-bottom: 0.5rem; font-weight: 600; color: var(--text-color); }
+
+        input[type="text"], input[type="date"], input[type="email"], input[type="tel"], textarea {
+            width: 100%;
+            padding: 0.8rem;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            background-color: var(--input-bg);
+            color: var(--text-color);
+            outline: none;
+        }
+
+        input:focus, textarea:focus { border-color: var(--primary-color); }
+
+        /* Erro de Validação */
+        .error-msg {
+            color: var(--error-color);
+            font-size: 0.85rem;
+            margin-top: 0.3rem;
+            display: none;
+        }
+        .has-error input, .has-error textarea { border-color: var(--error-color); }
+        .has-error .error-msg { display: block; }
+
+        /* Datas lado a lado */
+        .row {
+            display: flex;
+            gap: 1rem;
+        }
+        .row .form-group { flex: 1; }
+
+        /* Botões de Seleção (Tipo de Evento e Temas) */
+        .btn-group {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+        .btn-select {
+            flex: 1;
+            padding: 0.8rem;
+            border: 1px solid var(--border-color);
+            background: var(--input-bg);
+            color: var(--text-color);
+            border-radius: 6px;
+            cursor: pointer;
+            transition: 0.2s;
+            text-align: center;
+        }
+        .btn-select.active {
+            border-color: var(--primary-color);
+            background-color: rgba(108, 99, 255, 0.1);
+            color: var(--primary-color);
+            font-weight: bold;
+        }
+
+        /* Toggle Claro/Escuro (Melhorado) */
+        .top-controls {
+            width: 100%;
+            max-width: 600px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+        #theme-toggle {
+            padding: 0.5rem 1rem;
+            font-size: 0.9rem;
+        }
+
+        /* Upload de Imagem */
+        .upload-btn {
+            display: inline-block;
+            padding: 0.8rem 1.5rem;
+            background-color: #ddd;
+            color: #333;
+            border-radius: 6px;
+            cursor: pointer;
+            text-align: center;
+            margin-right: 10px;
+        }
+        [data-theme="dark"] .upload-btn { background-color: #444; color: #eee; }
+        input[type="file"] { display: none; }
+        .file-name { font-size: 0.9rem; color: var(--text-color); }
+
+        /* Paleta de Cores */
+        .color-palette { display: flex; gap: 10px; }
+        .color-circle {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: 0.2s;
+        }
+        .color-circle:hover { transform: scale(1.05); }
+        .color-circle.active { border-color: var(--text-color); transform: scale(1.1); }
+
+        /* Botão Enviar */
+        .btn-submit {
+            width: 100%;
+            padding: 1rem;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 1rem;
+            transition: background-color 0.2s;
+        }
+        .btn-submit:hover { background-color: #5548c8; }
+
+        /* --- NOVA ÁREA: Visualização do Convite --- */
+        #invitation-preview {
+            display: none; /* Inicialmente oculto */
+            width: 100%;
+            max-width: 450px; /* Mais estreito para parecer um convite */
+            aspect-ratio: 3 / 4; /* Proporção de convite em pé */
+            margin: 2rem 0;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+            display: flex; /* Para centralizar conteúdo se necessário */
+            flex-direction: column;
+            background-color: white; /* Cor padrão para segurança */
+            border: 5px solid white; /* Borda "postal" */
+        }
+
+        .preview-cover {
+            width: 100%;
+            height: 40%;
+            background-size: cover;
+            background-position: center;
+            border-radius: 8px 8px 0 0;
+            background-color: #eee; /* Fundo se não houver imagem */
+        }
+
+        .preview-content {
+            padding: 1.5rem;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        #preview-title { font-size: 1.8rem; margin-bottom: 0.5rem; text-align: center; }
+        .preview-details { font-size: 1rem; margin-bottom: 0.5rem; }
+        .preview-desc { font-size: 0.9rem; line-height: 1.4; flex: 1; margin-top: 1rem; overflow-y: auto; }
+        .preview-contact { font-size: 0.8rem; text-align: center; margin-top: auto; padding-top: 1rem; border-top: 1px solid rgba(0,0,0,0.1); }
+
+        /* Controles da Visualização */
+        #preview-controls {
+            display: none; /* Inicialmente oculto */
+            width: 100%;
+            max-width: 600px;
+            display: flex;
+            justify-content: space-around;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+        .btn-preview {
+            padding: 0.8rem 1.5rem;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+            flex: 1;
+        }
+        .btn-back { background-color: #f0f0f0; color: #333; }
+        .btn-download { background-color: var(--primary-color); color: white; }
+
+        /* --- ESTILOS ESPECÍFICOS DOS TEMAS (ONDE A MÁGICA ACONTECE) --- */
+
+        /* 1. Tema Minimalista */
+        #invitation-preview.theme-minimalist {
+            background-color: #fafafa;
+            color: #444;
+            font-family: 'Montserrat', sans-serif; /* Exemplo de fonte */
+            border-color: #fafafa;
+        }
+        #invitation-preview.theme-minimalist .preview-cover {
+            background-image: linear-gradient(to bottom, #f0f0f0, #e0e0e0);
+        }
+        #invitation-preview.theme-minimalist #preview-title {
+            color: #333;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-weight: 400;
+        }
+        #invitation-preview.theme-minimalist .preview-contact {
+            border-top: 1px solid #eee;
+        }
+
+        /* 2. Tema Festa (Inspirado no visual sugerido) */
+        #invitation-preview.theme-party {
+            background-color: #1a237e; /* Fundo azul-marinho profundo */
+            color: #e3f2fd; /* Texto azul claro */
+            font-family: 'Pacifico', cursive, 'Segoe UI'; /* Exemplo de fonte decorativa */
+            border-color: #1a237e;
+        }
+        #invitation-preview.theme-party .preview-cover {
+            /* Um gradiente festivo se não houver imagem do usuário */
+            background-image: linear-gradient(135deg, #ff9a9e 0%, #fad0c4 99%, #fad0c4 100%);
+        }
+        #invitation-preview.theme-party #preview-title {
+            color: #fff;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            margin-bottom: 1rem;
+        }
+        #invitation-preview.theme-party .preview-desc {
+            color: rgba(255,255,255,0.8);
+        }
+        #invitation-preview.theme-party .preview-contact {
+            border-top: 1px solid rgba(255,255,255,0.1);
+        }
+
+        /* 3. Tema Corporativo */
+        #invitation-preview.theme-corporate {
+            background-color: #f1f1f1;
+            color: #333;
+            font-family: 'Roboto', sans-serif;
+            border: 1px solid #ccc;
+            border-radius: 4px; /* Cantos menos arredondados */
+        }
+        #invitation-preview.theme-corporate .preview-cover {
+            background-image: linear-gradient(to right, #4568dc, #b06ab3); /* Gradiente executivo */
+            border-radius: 0;
+        }
+        #invitation-preview.theme-corporate #preview-title {
+            font-weight: 700;
+            color: #0d47a1; /* Azul corporativo */
+            text-align: left;
+        }
+        #invitation-preview.theme-corporate .preview-desc {
+            font-size: 0.95rem;
+        }
+        #invitation-preview.theme-corporate .preview-contact {
+            text-align: left;
+            font-style: italic;
+        }
+
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&family=Pacifico&family=Roboto:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<div class="top-controls">
+    <span></span> <button id="theme-toggle" class="btn-select">🌙 Alternar Modo Escuro</button>
+</div>
+
+<div class="container" id="main-container">
+    <h1>Festivite</h1>
+    
+    <form id="invite-form" novalidate>
+        <div class="form-group" id="group-title">
+            <label for="title">Título do Evento *</label>
+            <input type="text" id="title" placeholder="Ex: Festa de Fim de Ano">
+            <span class="error-msg">O título é obrigatório.</span>
+        </div>
+
+        <div class="row">
+            <div class="form-group" id="group-start">
+                <label for="start-date">Data de Início *</label>
+                <input type="date" id="start-date">
+                <span class="error-msg">Informe a data de início.</span>
+            </div>
+            <div class="form-group" id="group-end">
+                <label for="end-date">Data de Fim *</label>
+                <input type="date" id="end-date">
+                <span class="error-msg">Informe a data de fim.</span>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>Tipo de Evento *</label>
+            <div class="btn-group" id="type-btn-group">
+                <button type="button" class="btn-select active" data-type="Presencial">Presencial</button>
+                <button type="button" class="btn-select" data-type="Online">Online</button>
+            </div>
+            <input type="hidden" id="event-type" value="Presencial">
+        </div>
+
+        <div class="form-group" id="group-location">
+            <label for="location">Local / Link *</label>
+            <input type="text" id="location" placeholder="Endereço ou link do Zoom">
+            <span class="error-msg">O local é obrigatório.</span>
+        </div>
+
+        <div class="form-group" id="group-desc">
+            <label for="description">Descrição</label>
+            <textarea id="description" rows="4" placeholder="Detalhes do evento..."></textarea>
+        </div>
+
+        <div class="row">
+            <div class="form-group" id="group-email">
+                <label for="email">E-mail de Contato *</label>
+                <input type="email" id="email" placeholder="seu@email.com">
+                <span class="error-msg">Insira um e-mail válido.</span>
+            </div>
+            <div class="form-group" id="group-phone">
+                <label for="phone">Telefone</label>
+                <input type="tel" id="phone" placeholder="(11) 99999-9999">
+            </div>
+        </div>
+
+        <hr style="margin: 1.5rem 0; border: 0; border-top: 1px solid var(--border-color);">
+        <h3>Personalização</h3>
+
+        <div class="form-group">
+            <label>Cor de Destaque (pode personalizar elementos do convite)</label>
+            <div class="color-palette">
+                <div class="color-circle active" style="background-color: #6c63ff;" data-color="#6c63ff"></div>
+                <div class="color-circle" style="background-color: #ff6b6b;" data-color="#ff6b6b"></div>
+                <div class="color-circle" style="background-color: #1dd1a1;" data-color="#1dd1a1"></div>
+                <div class="color-circle" style="background-color: #feca57;" data-color="#feca57"></div>
+            </div>
+            <input type="hidden" id="main-color" value="#6c63ff">
+        </div>
+
+        <div class="form-group">
+            <label>Escolha o Tema do Convite *</label>
+            <div class="btn-group" id="theme-btn-group">
+                <button type="button" class="btn-select active" data-theme-name="minimalist">Minimalista</button>
+                <button type="button" class="btn-select" data-theme-name="party">Festa</button>
+                <button type="button" class="btn-select" data-theme-name="corporate">Corporativo</button>
+            </div>
+            <input type="hidden" id="selected-theme" value="minimalist">
+        </div>
+
+        <div class="form-group">
+            <label>Imagem de Capa (opcional)</label>
+            <div style="display: flex; align-items: center;">
+                <label for="cover-image" class="upload-btn">Escolher Imagem</label>
+                <span class="file-name" id="file-name">Nenhum arquivo selecionado</span>
+            </div>
+            <input type="file" id="cover-image" accept="image/*">
+        </div>
+
+        <button type="submit" class="btn-submit">Gerar Convite</button>
+    </form>
+</div>
+
+<div id="invitation-preview" class="theme-minimalist">
+    <div class="preview-cover" id="preview-cover-img"></div>
+    <div class="preview-content">
+        <h2 id="preview-title">Título do Evento</h2>
+        <p class="preview-details">
+            📅 <span id="preview-date-start">01/01/2026</span> <br>
+            📍 <span id="preview-type-location">Localização</span>
+        </p>
+        <div class="preview-desc" id="preview-desc-text">Descrição...</div>
+        
+        <div class="preview-footer">
+            <div class="preview-contact">
+                ✉️ <span id="preview-email">contato@email.com</span> <br>
+                📞 <span id="preview-phone">--</span>
+            </div>
+            <div class="qr-code" title="QR Code de Confirmação"></div>
+        </div>
+    </div>
+</div>
+
+<div id="preview-controls">
+    <button class="btn-preview btn-back" id="btn-back">⬅️ Voltar e Editar</button>
+    <button class="btn-preview btn-download" id="btn-download">💾 (Screenshot) Baixar Convite</button>
+</div>
+
+<script>
+    // --- Lógica Geral e do Formulário (Reutilizada e Ajustada) ---
+
+    // Toggle Claro/Escuro
+    const themeToggle = document.getElementById('theme-toggle');
+    themeToggle.addEventListener('click', () => {
+        const currentTheme = document.body.getAttribute('data-theme');
+        if (currentTheme === 'dark') {
+            document.body.removeAttribute('data-theme');
+            themeToggle.innerText = '🌙 Alternar Modo Escuro';
+        } else {
+            document.body.setAttribute('data-theme', 'dark');
+            themeToggle.innerText = '☀️ Alternar Modo Claro';
+        }
+    });
+
+    // Função genérica para botões de seleção
+    const setupSelectButtons = (groupId, hiddenInputId, dataAttribute) => {
+        const buttons = document.querySelectorAll(`#${groupId} .btn-select`);
+        const hiddenInput = document.getElementById(hiddenInputId);
+        buttons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                buttons.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                hiddenInput.value = btn.getAttribute(dataAttribute);
+            });
+        });
+    };
+
+    setupSelectButtons('type-btn-group', 'event-type', 'data-type');
+    setupSelectButtons('theme-btn-group', 'selected-theme', 'data-theme-name');
+
+    // Nome do arquivo de upload
+    const fileInput = document.getElementById('cover-image');
+    const fileNameDisplay = document.getElementById('file-name');
+    fileInput.addEventListener('change', (e) => {
+        if(e.target.files.length > 0) {
+            fileNameDisplay.innerText = e.target.files[0].name;
+        } else {
+            fileNameDisplay.innerText = 'Nenhum arquivo selecionado';
+        }
+    });
+
+    // Seleção de Cor
+    const colorCircles = document.querySelectorAll('.color-circle');
+    const colorInput = document.getElementById('main-color');
+    colorCircles.forEach(circle => {
+        circle.addEventListener('click', () => {
+            colorCircles.forEach(c => c.classList.remove('active'));
+            circle.classList.add('active');
+            colorInput.value = circle.getAttribute('data-color');
+        });
+    });
+
+
+    // --- NOVA LÓGICA: Visualização e Temas ---
+
+    const form = document.getElementById('invite-form');
+    const mainContainer = document.getElementById('main-container');
+    const invitationPreview = document.getElementById('invitation-preview');
+    const previewControls = document.getElementById('preview-controls');
+    const btnBack = document.getElementById('btn-back');
+    const btnDownload = document.getElementById('btn-download');
+
+    // Elementos da Visualização para preencher
+    const pTitle = document.getElementById('preview-title');
+    const pDateStart = document.getElementById('preview-date-start');
+    const pTypeLocation = document.getElementById('preview-type-location');
+    const pDescText = document.getElementById('preview-desc-text');
+    const pEmail = document.getElementById('preview-email');
+    const pPhone = document.getElementById('preview-phone');
+    const pCoverImg = document.getElementById('preview-cover-img');
+
+    // Função auxiliar para formatar data (YYYY-MM-DD para DD/MM/YYYY)
+    const formatDate = (dateString) => {
+        if (!dateString) return "Data não informada";
+        const [year, month, day] = dateString.split('-');
+        return `${day}/${month}/${year}`;
+    };
+
+    // Validação do Formulário e Geração de Visualização
+    form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        let isValid = true;
+
+        // Função de validação (reutilizada)
+        const validateField = (id, groupId) => {
+            const field = document.getElementById(id);
+            const group = document.getElementById(groupId);
+            if (!field.value.trim()) {
+                group.classList.add('has-error');
+                isValid = false;
+            } else {
+                group.classList.remove('has-error');
+            }
+        };
+
+        validateField('title', 'group-title');
+        validateField('start-date', 'group-start');
+        validateField('end-date', 'group-end');
+        validateField('location', 'group-location');
+
+        // Validação de e-mail (reutilizada)
+        const email = document.getElementById('email');
+        const emailGroup = document.getElementById('group-email');
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!emailRegex.test(email.value)) {
+            emailGroup.classList.add('has-error');
+            isValid = false;
+        } else {
+            emailGroup.classList.remove('has-error');
+        }
+
+        if (isValid) {
+            // Se válido, PREENCHER A VISUALIZAÇÃO E MOSTRAR
+
+            // 1. Pegar dados do formulário
+            const title = document.getElementById('title').value;
+            const startDate = document.getElementById('start-date').value;
+            const endDate = document.getElementById('end-date').value;
+            const type = document.getElementById('event-type').value;
+            const location = document.getElementById('location').value;
+            const desc = document.getElementById('description').value;
+            const emailVal = document.getElementById('email').value;
+            const phoneVal = document.getElementById('phone').value;
+            const theme = document.getElementById('selected-theme').value;
+            const highlightColor = document.getElementById('main-color').value;
+
+            // 2. Preencher a visualização
+            pTitle.innerText = title;
+            pDateStart.innerText = `${formatDate(startDate)} até ${formatDate(endDate)}`;
+            pTypeLocation.innerText = `${type}: ${location}`;
+            pDescText.innerText = desc || "Nenhuma descrição informada.";
+            pEmail.innerText = emailVal;
+            pPhone.innerText = phoneVal || "Não informado.";
+
+            // 3. Aplicar o Tema e Cor
+            // Remove qualquer tema anterior e aplica o novo
+            invitationPreview.className = ''; 
+            invitationPreview.classList.add(`theme-${theme}`);
+            // Aplica a cor de destaque (por exemplo, no título de alguns temas)
+            if (theme === 'corporate') {
+                pTitle.style.color = highlightColor;
+            } else {
+                pTitle.style.color = ''; // Reseta para a cor do tema
+            }
+
+            // 4. Lógica da Imagem de Capa
+            if (fileInput.files.length > 0) {
+                const file = fileInput.files[0];
+                const reader = new FileReader();
+
+                reader.onload = (event) => {
+                    // Define a imagem de capa na visualização
+                    pCoverImg.style.backgroundImage = `url(${event.target.result})`;
+                };
+                reader.readAsDataURL(file); // Lê o arquivo como URL base64
+            } else {
+                // Se não houver imagem do usuário, o tema define um padrão (via CSS)
+                pCoverImg.style.backgroundImage = '';
+            }
+
+            // 5. Ocultar Formulário e Mostrar Visualização
+            mainContainer.style.display = 'none';
+            invitationPreview.style.display = 'flex';
+            previewControls.style.display = 'flex';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+
+        } else {
+            // Se houver erros, scroll para o topo
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+    });
+
+    // Lógica para os botões de controle da visualização
+    btnBack.addEventListener('click', () => {
+        // Volta para o formulário
+        invitationPreview.style.display = 'none';
+        previewControls.style.display = 'none';
+        mainContainer.style.display = 'block';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    btnDownload.addEventListener('click', () => {
+        alert("Como gerar um arquivo de imagem diretamente puramente com código é complexo para este nível, o melhor método é: \n\n1. Use a ferramenta de screenshot do seu sistema (PrntScr, Cmd+Shift+4).\n2. Recorte a área do convite.\n3. Salve como sua imagem!\n\n(Bibliotecas como 'html2canvas' podem automatizar isso futuramente, mas exigem mais aprendizado).");
+    });
+
+</script>
+
+</body>
+</html>
